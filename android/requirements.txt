@@ -1,0 +1,6 @@
+python-telegram-bot==22.8
+telethon==1.46.0
+python-dotenv==1.2.4
+aiohttp==3.14.5
+httpx==0.28.1
+emoji==2.16.0

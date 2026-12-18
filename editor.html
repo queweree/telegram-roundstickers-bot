@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://telegram.org">
+<title>Обрезка кружочка</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101116;color:#f8f8fc;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif;color-scheme:dark}
+main{max-width:510px;margin:auto;padding:18px 20px max(16px,env(safe-area-inset-bottom))}
+header,.row,.bar,.step,button,label{display:flex;align-items:center;justify-content:space-between}
+h1{font-size:23px;letter-spacing:-.7px;margin:0}button,label{border:0;cursor:pointer;background:#23252f;color:inherit;border-radius:14px;min-height:44px;min-width:42px;font:inherit;justify-content:center;gap:7px;touch-action:manipulation}
+button:active{transform:scale(.965)}button:disabled{opacity:.42;cursor:default}
+#reset{background:none;color:#b9aeff;font-weight:500}
+.preview{display:grid;place-items:center;position:relative;margin:12px auto 16px;width:min(70vw,36dvh,310px);aspect-ratio:1;border-radius:50%;background:#242633;box-shadow:0 0 0 4px #101116,0 0 0 6px #9f8afe,0 10px 60px #7f63ff25}
+video{width:100%;height:100%;position:absolute;object-fit:cover;border-radius:50%;pointer-events:none}
+#play{position:absolute;background:#11131dbd;border:1px solid #ffffff36;width:50px;height:50px;border-radius:50%;backdrop-filter:blur(8px)}
+.playing #play{opacity:0}.preview{cursor:pointer}
+#hint{font-size:13px;color:#acaebb;text-align:center;line-height:1.45;margin:12px 0}
+.bar{margin:18px 0 12px;font-variant-numeric:tabular-nums;color:#c1c3ce;font-size:13px}
+#duration{background:#332c51;color:#d4cbff;padding:6px 11px;border-radius:14px;font-weight:600}
+#track{height:66px;position:relative;margin:0 10px;touch-action:none;user-select:none;cursor:crosshair}
+canvas,.shade{width:100%;height:100%;border-radius:11px;position:absolute;inset:0;background:#22242f}
+.shade{background:#070913aa}
+#selection{position:absolute;top:0;height:100%;border-block:3px solid #b3a5ff;cursor:grab}
+.grip{position:absolute;width:18px;height:calc(100% + 6px);top:-3px;background:#b3a5ff;display:grid;place-items:center;cursor:ew-resize}
+.grip:after{content:"";width:3px;height:21px;border-radius:4px;background:#322653}
+#left{right:100%;border-radius:8px 0 0 8px}#right{left:100%;border-radius:0 8px 8px 0}
+#needle{position:absolute;height:110%;top:-5%;width:2px;box-shadow:0 0 3px #222;background:white;pointer-events:none}
+.row{gap:10px}.field{flex:1;min-width:0}.step{border-radius:14px;background:#22242d;font-weight:600;font-variant-numeric:tabular-nums}
+.step button{background:transparent;font-size:21px;color:#c2b6ff;min-width:32px;width:29%}
+small{display:block;color:#a6a8b7;margin:15px 0 6px 4px}
+#save,label{width:100%;margin-top:17px;font-weight:650;font-size:16px;min-height:52px;background:#aa99ff;color:#191335}
+[hidden]{display:none!important}svg{width:22px;height:22px;fill:currentColor}#panel[aria-busy=true]{pointer-events:none;opacity:.7}
+main{padding-top:8px}.preview{width:min(59vw,29dvh,260px)}
+#hint{margin:3px 0 14px;min-height:19px}
+.bar{margin:14px 0 9px}#track{height:54px}
+input{font:inherit;color:inherit;min-width:0;outline:none}
+#name,#custom{border:1px solid #333544;border-radius:14px;background:#22242d;width:100%;padding:0 13px;height:46px;font-size:16px}
+#name:focus,#custom:focus,button:focus-visible{outline:2px solid #b3a5ff}
+#options{align-items:end}#choose{height:46px;width:76px;font-size:23px;border:1px solid #393749}
+#choose svg{width:14px;height:14px;color:#b9aeff}
+#rename,#error,#badEmoji{font-size:13px;line-height:1.4;margin:9px 2px 0;color:#c6bcff}
+#error,#badEmoji{color:#ffb9a8}
+dialog{margin:auto auto 0;max-width:510px;width:100%;border:1px solid #363745;border-radius:24px 24px 0 0;background:#191b24;color:inherit;padding:14px 18px max(18px,env(safe-area-inset-bottom));max-height:85dvh}
+dialog::backdrop{background:#06070bbb}
+dialog strong{font-size:19px}#dismiss{font-size:24px;background:none;color:#c9c9d5}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:14px 0 2px}
+#grid button{font-size:24px;min-width:0;background:none;border-radius:12px}
+#grid button[aria-pressed=true]{background:#443967;outline:1px solid #ae9cff}
+#grid button:active{background:#383444}
+#apply{background:#aa99ff;color:#191335;font-weight:600;padding:0 16px}
+#custom{flex:1}#retry{margin:12px auto;padding:0 18px}
+#save{margin-top:12px;min-height:48px}
+#loader{margin:12vh auto 18px;display:grid;place-items:center;width:160px;height:160px;border-radius:50%;background:#1b1c27}
+#loader:after{content:"";width:38px;height:38px;border-radius:50%;border:3px solid #353248;border-top-color:#b3a5ff;animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media(max-height:680px){.preview{width:min(26dvh,190px)}#track{height:46px}small{margin-top:9px}.bar{margin:10px 0 7px}}
+@media(min-width:600px){dialog{margin:auto;border-radius:24px}}
+</style>
+<main>
+<header><h1>Обрезка кружочка</h1><button id="reset">Сбросить</button></header>
+<div id="loader"></div>
+<p id="hint" role="status">Загружаю кружочек…</p>
+<button id="retry" hidden>Загрузить ещё раз</button>
+<label id="pick" hidden>Выбрать видео для пробы<input type="file" id="file" accept="video/*" hidden></label>
+<div id="panel" hidden>
+<div class="preview" id="preview"><video id="video" muted playsinline preload="auto"></video>
+<button id="play" aria-label="Воспроизвести фрагмент"><svg viewBox="0 0 24 24"><path d="M6 3L22 12 6 21Z"/></svg></button></div>
+<div class="bar"><span id="clock"></span><span id="duration"></span></div>
+<div id="track"><canvas id="frames" width="900" height="156"></canvas><div class="shade" id="shade"></div>
+<div id="selection"><div class="grip" id="left"></div><div class="grip" id="right"></div></div><div id="needle"></div></div>
+<div class="row">
+<div class="field"><small>Начало</small><div class="step"><button data-d="-1" aria-label="Начало раньше">−</button><span id="from"></span><button data-d="1" aria-label="Начало позже">+</button></div></div>
+<div class="field"><small>Конец</small><div class="step"><button data-d="-1" data-end aria-label="Конец раньше">−</button><span id="to"></span><button data-d="1" data-end aria-label="Конец позже">+</button></div></div>
+</div>
+<div class="row" id="options">
+<div class="field"><small id="nameLabel">Название набора</small><input id="name" aria-labelledby="nameLabel" autocomplete="off" value="Кружочки" enterkeyhint="done"></div>
+<div><small>Эмодзи</small><button id="choose" aria-label="Выбрать эмодзи" aria-haspopup="dialog"><span id="emoji">😄</span><svg viewBox="0 0 16 16"><path d="M3 5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
+</div>
+<p id="rename" hidden></p>
+<p id="error" role="alert" hidden></p>
+<button id="save">Добавить в набор</button>
+</div></main>
+<dialog id="picker" aria-labelledby="pickTitle">
+<header><strong id="pickTitle">Эмодзи стикера</strong><button id="dismiss" aria-label="Закрыть">×</button></header>
+<div class="row"><input id="custom" autocomplete="off" aria-label="Свой эмодзи" placeholder="Введи свой эмодзи" enterkeyhint="done"><button id="apply">Выбрать</button></div>
+<p id="badEmoji" role="alert" hidden>Введи один эмодзи.</p>
+<div id="grid"></div>
+</dialog>
+<script>
+const $=id=>document.getElementById(id), v=$('video'),track=$('track'),clip=new URLSearchParams(location.search).get('clip')
+let tg,a=0,b=30,n=30,drag,frame,url,thumb,strip='',base={number:0,title:'Кружочки',shared:false}
+let selection=null,auth=new URLSearchParams(location.hash.slice(1)).get('tgWebAppData')
+const picker=$('picker'),nameInput=$('name')
+function error(text){
+ $('error').textContent=text;$('error').hidden=!text
+}
+function setEmoji(value){
+ selection=value
+ $('emoji').textContent=value
+ picker.close()
+ error('')
+}
+for(const item of '😄 😂 🥹 😭 ❤️ 😍 🥰 🤣 😅 🤪 😎 😏 🫠 🥲 🥺 😳 🤔 😴 😤 🤯 😱 😘 😇 🙃 😬 😐 🤡 💀 🫶 👍 👎 👏 🙏 💪 🤝 🔥 💯 ✨ 🎉 💋 💔 💩 🐱 🐶 🐸 😻 🌚 🍓 🤍'.split(' ')){
+ const btn=document.createElement('button')
+ btn.textContent=item;btn.onclick=()=>setEmoji(item)
+ $('grid').append(btn)
+}
+$('choose').onclick=()=>{
+ pause();$('badEmoji').hidden=true;$('custom').value=''
+ for(const el of $('grid').children)el.setAttribute('aria-pressed',el.textContent===$('emoji').textContent)
+ picker.showModal()
+}
+$('dismiss').onclick=()=>picker.close()
+$('apply').onclick=()=>{
+ const value=$('custom').value.trim()
+ if(!/[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(value)||
+    (typeof Intl.Segmenter==='function'&&Array.from(new Intl.Segmenter().segment(value)).length!==1)){
+    $('badEmoji').hidden=false;return
+ }
+ setEmoji(value)
+}
+$('custom').onkeydown=e=>{if(e.key==='Enter')$('apply').click()}
+nameInput.onfocus=()=>pause()
+nameInput.onkeydown=e=>{if(e.key==='Enter')nameInput.blur()}
+nameInput.oninput=()=>{
+ error('')
+ $('rename').hidden=!base.number||nameInput.value.trim()===base.title
+ $('rename').textContent=base.shared?'Новое название увидите вы оба. Ссылка останется прежней.':'Название изменится для всего набора. Ссылка останется прежней.'
+}
+
+const hint=t=>$('hint').textContent=t,fmt=t=>(t/10).toFixed(1).replace('.',',')+' с',clamp=(x,l,h)=>Math.max(l,Math.min(x,h))
+const help='Перетащи края или весь фрагмент. Шаг 0,1 с.'
+function clock(){
+ $('needle').style.left=clamp(v.currentTime*1000/n,0,100)+'%'
+ $('clock').textContent=fmt(Math.round(v.currentTime*10))+' / '+fmt(n)
+}
+function render(){
+ const l=a*100/n,r=b*100/n
+ $('selection').style.left=l+'%';$('selection').style.width=(r-l)+'%'
+ $('shade').style.clipPath='polygon(0 0,'+l+'% 0,'+l+'% 100%,'+r+'% 100%,'+r+'% 0,100% 0,100% 100%,0 100%)'
+ $('from').textContent=fmt(a);$('to').textContent=fmt(b);$('duration').textContent=fmt(b-a)+' из 3 с'
+ document.querySelectorAll('[data-d]').forEach(el=>{const end=el.hasAttribute('data-end'),d=+el.dataset.d
+ el.disabled=end?(d>0?b===n:b-a===1):(d>0?b-a===1:a===0)})
+ clock()
+}
+function pause(){cancelAnimationFrame(frame);v.pause();$('preview').classList.remove('playing')}
+function loop(){
+ if(v.currentTime>=b/10-.008||v.ended){v.currentTime=a/10;if(v.paused)v.play().catch(pause)}
+ clock();frame=requestAnimationFrame(loop)
+}
+function play(){
+ pause();v.currentTime=a/10;$('preview').classList.add('playing')
+ v.play().catch(pause);loop()
+}
+$('preview').onclick=()=>v.paused?play():pause()
+function reset(){pause();a=0;b=Math.min(n,30);v.currentTime=0;render();hint(help)}
+$('reset').onclick=reset
+function adjust(end,x){
+ pause()
+ if(end){b=clamp(x,a+1,n);a=Math.max(a,b-30)}
+ else{a=clamp(x,0,b-1);b=Math.min(b,a+30)}
+ v.currentTime=(end?b-.35:a)/10;render()
+}
+document.querySelectorAll('[data-d]').forEach(el=>el.onclick=()=>{
+ const end=el.hasAttribute('data-end');adjust(end,(end?b:a)+Number(el.dataset.d))
+})
+function pos(e){const rect=track.getBoundingClientRect();return Math.round((e.clientX-rect.left)*n/rect.width)}
+track.onpointerdown=e=>{
+ if(!e.isPrimary)return
+ pause();track.setPointerCapture(e.pointerId)
+ const x=pos(e),id=e.target.id
+ drag={id,offset:x-a,len:b-a,x,a,b}
+ if(id!=='left'&&id!=='right'&&id!=='selection')drag.offset=Math.floor(drag.len/2)
+ track.onpointermove(e)
+}
+track.onpointermove=e=>{
+ if(!drag||!e.isPrimary)return
+ const x=pos(e)
+ if(['left','right'].includes(drag.id)){
+ a=drag.a;b=drag.b;const end=drag.id==='right';adjust(end,(end?b:a)+x-drag.x)
+ }else{a=clamp(x-drag.offset,0,n-drag.len);b=a+drag.len;v.currentTime=a/10;render()}
+}
+track.onlostpointercapture=()=>{drag=null}
+v.onseeked=clock
+function thumbnails(){
+ if(thumb)thumb.removeAttribute('src')
+ const t=thumb=document.createElement('video'),c=$('frames').getContext('2d')
+ t.muted=true;t.playsInline=true;t.preload='auto';let i=0
+ const next=()=>t.currentTime=(i+.5)*v.duration/10
+ t.onloadedmetadata=next
+ t.onseeked=()=>{
+ if(t!==thumb)return
+ const w=Math.min(t.videoWidth,t.videoHeight*90/156)
+ c.drawImage(t,(t.videoWidth-w)/2,0,w,t.videoHeight,i*90,0,90,156)
+ if(++i<10)next();else t.removeAttribute('src')
+ };t.src=url
+}
+function load(source){
+ pause();if(url?.startsWith('blob:'))URL.revokeObjectURL(url)
+ url=typeof source==='string'?source:URL.createObjectURL(source);v.src=url
+}
+v.onloadedmetadata=()=>{
+ n=Math.min(600,Math.floor(v.duration*10+.001))
+ if(!n)return hint('Выбери видео длиннее 0,1 с.')
+ $('loader').hidden=true;$('panel').hidden=false;$('reset').hidden=false;reset()
+ if(strip){
+  const img=new Image()
+  img.onload=()=>$('frames').getContext('2d').drawImage(img,0,0,900,156)
+  img.src='data:image/jpeg;base64,'+strip
+ }else thumbnails()
+}
+function failed(message){
+ $('loader').hidden=true;$('retry').hidden=!clip;hint(message)
+}
+v.onerror=()=>failed('Не удалось открыть видео. Попробуй загрузить ещё раз.')
+async function download(){
+ const response=await api('preview')
+ base=JSON.parse(decodeURIComponent(response.headers.get('X-Pack')))
+ nameInput.value=base.title
+ $('nameLabel').textContent=base.shared?'Название общего набора':'Название набора'
+ if(response.headers.get('Content-Type').includes('application/json')){
+  const media=await response.json();strip=media.strip
+  return media.url
+ }
+ strip=''
+ const total=Number(response.headers.get('Content-Length'))
+ if(!response.body||!total)return response.blob()
+ const reader=response.body.getReader(), chunks=[]
+ let size=0
+ while(true){
+  const {done,value}=await reader.read()
+  if(done)break
+  size+=value.length
+  chunks.push(value)
+  hint('Загружаю кружочек… '+Math.round(size*100/total)+'%')
+ }
+ return new Blob(chunks,{type:'video/mp4'})
+}
+async function api(action){
+ const data={clip,auth,stream:true}
+ if(action==='save'){
+  Object.assign(data,{a,b,emoji:selection,base})
+  if(nameInput.value.trim()!==base.title)data.title=nameInput.value.trim()
+ }
+ const res=await fetch('/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ if(!res.ok&&res.headers.get('Content-Type')?.includes('application/json'))throw Error((await res.json()).error)
+ if(!res.ok)throw Error([403,410].includes(res.status)?'Обнови ссылку командой /edit в ответ на кружочек.':'Проверь чат с ботом и попробуй ещё раз.')
+ return res
+}
+$('save').onclick=async()=>{
+ const title=nameInput.value.trim()
+ if(!title||Array.from(title).length>64){error('Введи название от 1 до 64 символов.');nameInput.focus();return}
+ if(!clip)return play()
+ error('');$('save').textContent='Добавляю…'
+ pause();$('panel').setAttribute('aria-busy','true');$('reset').disabled=true;$('save').disabled=true;hint('Добавляю стикер…')
+ try{await api('save');hint('Стикер в наборе. Открой чат с ботом.');tg?.HapticFeedback?.notificationOccurred('success');tg?.close()}
+ catch(e){error(e.message);hint(help)}
+ finally{$('save').textContent='Добавить в набор';$('panel').removeAttribute('aria-busy');$('reset').disabled=false;$('save').disabled=false}
+}
+$('reset').hidden=true
+let loading=false
+async function start(){
+ if(loading)return
+ loading=true;$('loader').hidden=false;$('retry').hidden=true;hint('Загружаю кружочек…')
+ try{load(await download())}
+ catch(e){failed(e.message)}
+ finally{loading=false}
+}
+$('retry').onclick=start
+if(!clip){
+ $('loader').hidden=true
+ hint('Локальный предпросмотр. Видео останется на устройстве.')
+ $('pick').hidden=false;$('save').textContent='Посмотреть фрагмент'
+ $('file').onchange=e=>{if(e.target.files[0])load(e.target.files[0])}
+}else{
+ // The server verifies the same signed payload, regardless of SDK load time.
+ if(auth)start()
+ const script=document.createElement('script')
+ script.src='https://telegram.org/js/telegram-web-app.js'
+ script.onload=()=>{
+  tg=window.Telegram.WebApp;tg.ready();tg.expand();tg.disableVerticalSwipes?.()
+  if(!auth){auth=tg.initData;start()}
+ }
+ script.onerror=()=>{if(!auth)failed('Открой редактор из чата в Telegram.')}
+ document.head.append(script)
+}
+</script></html>

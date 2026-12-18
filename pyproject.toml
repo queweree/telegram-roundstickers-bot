@@ -1,0 +1,16 @@
+[project]
+name = "roundstickers"
+version = "1.0.0"
+requires-python = ">=3.11"
+dependencies = [
+    "imageio-ffmpeg==0.8.2",
+    "python-telegram-bot==22.8",
+    "telethon==1.46.0",
+    "python-dotenv==1.2.4",
+    "aiohttp>=3.14.5",
+    "httpx>=0.28,<0.29",
+    "emoji>=2.14,<3",
+]
+
+[tool.ruff]
+line-length = 104

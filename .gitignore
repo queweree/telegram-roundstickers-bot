@@ -1,0 +1,38 @@
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+.ruff_cache/
+.pytest_cache/
+
+# Local configuration and account state
+.env
+.env.*
+*.env
+*.env.*
+.roundstickers/
+*.session*
+*.sqlite*
+*.db
+*.db-*
+*.key
+*.pem
+*.log
+*.new
+*.bak
+BotToken.txt
+API ID.txt
+API Hash.txt
+
+# Generated installers, transfers and media
+*.zip
+*.tar*
+*.bin
+*.webm
+*.mp4
+RedmiBot/
+redmi.sh
+fix.sh
+Код переноса.txt
+Обновить-Redmi.sh
+update-redmi.sh
